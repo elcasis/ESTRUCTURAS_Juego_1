@@ -1,0 +1,2018 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <!-- Configuración Mobile-First con soporte para áreas seguras (notch / gestos) -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <title>Java Puzzle · Estructuras de Datos</title>
+
+  <style>
+    /* =========================================================================
+       1. VARIABLES GLOBALES Y ESCALADO DE FUENTE ACCESIBLE ("SIN GAFAS")
+       =========================================================================
+       Se controlan dinámicamente desde JavaScript cambiando el atributo
+       data-font-level="1|2|3|4" en el elemento <html>.
+    */
+    :root {
+      /* Paleta Pure Black (OLED Dark Mode) de alto contraste sin brillos */
+      --bg-pure: #000000;
+      --bg-card: #121212;
+      --bg-surface: #181818;
+      --bg-chip: #1C1C1C;
+      --bg-chip-active: #252525;
+      --border-subtle: #2A2A2A;
+      --border-strong: #3D3D3D;
+
+      /* Colores de texto */
+      --text-primary: #EAEAEA;
+      --text-secondary: #A6A6A6;
+      --text-muted: #737373;
+
+      /* Colores de estado y acciones */
+      --accent-primary: #3B82F6;
+      --accent-primary-hover: #2563EB;
+      --success-bg: #0D2315;
+      --success-border: #22C55E;
+      --success-text: #86EFAC;
+      --error-bg: #2A1012;
+      --error-border: #EF4444;
+      --error-text: #FCA5A5;
+      --streak-color: #F59E0B;
+
+      /* Resaltado de sintaxis tipo IDE (suave y legible sobre fondo negro) */
+      --syn-kw: #C792EA;      /* Palabras clave (public, private, for, if, while, new, void) */
+      --syn-lit: #FF9E64;     /* Literales y constantes (null, 0, 0;) */
+      --syn-type: #7DCFFF;    /* Tipos de datos y clases (int, double, String, Node) */
+      --syn-str: #9ECE6A;     /* Variables, cadenas y referencias (str, notas, first, last, aux) */
+      --syn-method: #E0AF68;  /* Métodos y constructores (add, size, get, indexOf, delete) */
+      --syn-op: #CBD5E1;      /* Operadores y signos (=, +=, /, ==, !=, paréntesis, llaves) */
+
+      /* Nivel 1 (Normal) por defecto */
+      --font-size-ui: 16px;
+      --font-size-small: 13px;
+      --font-size-title: 18px;
+      --font-size-code: 16px;
+      --chip-min-height: 48px;
+      --chip-pad-x: 14px;
+      --chip-pad-y: 10px;
+      --chip-gap: 10px;
+
+      /* Tipografías del sistema (cero dependencias externas) */
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    /* Nivel 2: Grande */
+    html[data-font-level="2"] {
+      --font-size-ui: 19px;
+      --font-size-small: 15px;
+      --font-size-title: 21px;
+      --font-size-code: 20px;
+      --chip-min-height: 52px;
+      --chip-pad-x: 15px;
+      --chip-pad-y: 11px;
+      --chip-gap: 10px;
+    }
+
+    /* Nivel 3: Muy Grande */
+    html[data-font-level="3"] {
+      --font-size-ui: 22px;
+      --font-size-small: 17px;
+      --font-size-title: 24px;
+      --font-size-code: 24px;
+      --chip-min-height: 58px;
+      --chip-pad-x: 16px;
+      --chip-pad-y: 12px;
+      --chip-gap: 11px;
+    }
+
+    /* Nivel 4: Extra Grande (Máxima accesibilidad sin gafas) */
+    html[data-font-level="4"] {
+      --font-size-ui: 25px;
+      --font-size-small: 19px;
+      --font-size-title: 27px;
+      --font-size-code: 28px;
+      --chip-min-height: 64px;
+      --chip-pad-x: 16px;
+      --chip-pad-y: 13px;
+      --chip-gap: 12px;
+    }
+
+    /* =========================================================================
+       2. RESETEO BASE Y ESTRUCTURA MOBILE-FIRST (SIN SCROLL HORIZONTAL)
+       ========================================================================= */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100dvh;
+      background-color: var(--bg-pure);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: var(--font-size-ui);
+      line-height: 1.45;
+      overflow-x: hidden; /* Garantiza cero desbordamiento horizontal */
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      touch-action: manipulation; /* Elimina retraso táctil de 300ms en móviles */
+      border: none;
+      background: none;
+      color: inherit;
+    }
+
+    button:focus-visible {
+      outline: 2px solid var(--accent-primary);
+      outline-offset: 2px;
+    }
+
+    /* Contenedor principal centrado para una lectura cómoda en móvil y escritorio */
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      min-height: 100dvh;
+      max-width: 560px;
+      margin: 0 auto;
+      background-color: var(--bg-pure);
+    }
+
+    /* =========================================================================
+       3. CABECERA FIJA SUPERIOR (CONTROLES DE FUENTE Y ESTADO DE PARTIDA)
+       ========================================================================= */
+    .top-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background-color: rgba(0, 0, 0, 0.96);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: max(10px, env(safe-area-inset-top)) 14px 10px 14px;
+    }
+
+    .header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .brand-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      color: var(--syn-type);
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--text-primary);
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+
+    /* Controles de tamaño de fuente accesibles (A- / nivel / A+) */
+    .font-controls {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 3px;
+      flex-shrink: 0;
+    }
+
+    .font-btn {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0 8px;
+      border-radius: 7px;
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--text-primary);
+      background-color: var(--bg-chip);
+      border: 1px solid var(--border-subtle);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.12s ease, opacity 0.12s ease;
+    }
+
+    .font-btn:active:not(:disabled) {
+      background-color: var(--bg-chip-active);
+      transform: scale(0.96);
+    }
+
+    .font-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .font-level-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      padding: 0 6px;
+      min-width: 48px;
+      text-align: center;
+      user-select: none;
+    }
+
+    .icon-reset-btn {
+      min-width: 44px;
+      min-height: 44px;
+      border-radius: 10px;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .icon-reset-btn:active {
+      background-color: var(--bg-chip-active);
+      color: var(--text-primary);
+    }
+
+    /* Barra de estadísticas y progreso debajo de la fila principal */
+    .stats-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+      font-size: 13px;
+    }
+
+    .stat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .stat-pill strong {
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-pill.streak strong {
+      color: var(--streak-color);
+    }
+
+    .stat-pill.score strong {
+      color: var(--syn-type);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      background-color: var(--bg-card);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 8px;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background-color: var(--accent-primary);
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    /* =========================================================================
+       4. ÁREA PRINCIPAL DEL JUEGO (ENUNCIADO, ZONA DE RESPUESTA Y BANCO)
+       ========================================================================= */
+    .main-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding: 14px 14px 110px 14px; /* Espacio inferior para la barra fija del pulgar */
+      width: 100%;
+    }
+
+    /* Tarjeta de enunciado */
+    .prompt-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .prompt-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Insignias de nivel (Básico / Intermedio / Avanzado) */
+    .level-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: var(--font-size-small);
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      border: 1px solid transparent;
+    }
+
+    .level-badge.basico {
+      background-color: #10231B;
+      border-color: #1F513B;
+      color: #86EFAC;
+    }
+
+    .level-badge.intermedio {
+      background-color: #241C0C;
+      border-color: #5C4315;
+      color: #FCD34D;
+    }
+
+    .level-badge.avanzado {
+      background-color: #1F1229;
+      border-color: #4E276B;
+      color: #D8B4FE;
+    }
+
+    .topic-tag {
+      font-size: var(--font-size-small);
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    .prompt-text {
+      margin: 0;
+      font-size: var(--font-size-title);
+      font-weight: 600;
+      color: var(--text-primary);
+      line-height: 1.4;
+      overflow-wrap: break-word;
+    }
+
+    .prompt-text code {
+      font-family: var(--font-mono);
+      font-size: 0.92em;
+      background-color: #1F1F1F;
+      border: 1px solid var(--border-subtle);
+      color: var(--syn-type);
+      padding: 1px 6px;
+      border-radius: 6px;
+      word-break: break-word;
+    }
+
+    /* Etiquetas de sección */
+    .section-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: var(--font-size-small);
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 0 2px;
+    }
+
+    /* Zona de construcción de respuesta (estilo editor IDE oscuro) */
+    .answer-zone {
+      background-color: var(--bg-card);
+      border: 2px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 14px;
+      min-height: 112px;
+      display: flex;
+      flex-wrap: wrap;
+      align-content: flex-start;
+      align-items: center;
+      gap: var(--chip-gap);
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .answer-zone.is-correct {
+      border-color: var(--success-border);
+      background-color: var(--success-bg);
+    }
+
+    .answer-zone.is-error {
+      border-color: var(--error-border);
+      background-color: var(--error-bg);
+      animation: gentle-shake 0.32s ease;
+    }
+
+    @keyframes gentle-shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      50% { transform: translateX(5px); }
+      75% { transform: translateX(-3px); }
+    }
+
+    .answer-placeholder {
+      width: 100%;
+      color: var(--text-muted);
+      font-size: var(--font-size-ui);
+      font-style: italic;
+      padding: 8px 4px;
+      user-select: none;
+    }
+
+    /* Banco de etiquetas desordenadas */
+    .bank-zone {
+      background-color: #0A0A0A;
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--chip-gap);
+    }
+
+    /* =========================================================================
+       5. FICHAS DE CÓDIGO (ÁREA TÁCTIL >= 48px + RESALTADO DE SINTAXIS)
+       ========================================================================= */
+    .token-slot {
+      display: inline-flex;
+      max-width: 100%;
+      border-radius: 11px;
+    }
+
+    /* Hueco fantasma cuando la ficha ya fue movida a la zona de respuesta
+       (evita que el resto de fichas salten de posición bajo el dedo del usuario) */
+    .token-slot.is-used {
+      background-color: #101010;
+      border: 1px dashed #2A2A2A;
+    }
+
+    .token-slot.is-used .code-chip {
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .code-chip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: var(--chip-min-height);
+      min-width: 48px;
+      max-width: 100%;
+      padding: var(--chip-pad-y) var(--chip-pad-x);
+      background-color: var(--bg-chip);
+      border: 1.5px solid var(--border-strong);
+      border-radius: 11px;
+      font-family: var(--font-mono);
+      font-size: var(--font-size-code);
+      font-weight: 600;
+      line-height: 1.25;
+      text-align: center;
+      /* Permite ajuste de línea limpio incluso en fuente Extra Grande */
+      white-space: normal;
+      overflow-wrap: anywhere;
+      transition: transform 0.1s ease, background-color 0.15s ease, border-color 0.15s ease;
+      user-select: none;
+    }
+
+    .code-chip:active:not(:disabled) {
+      transform: scale(0.95);
+      background-color: var(--bg-chip-active);
+    }
+
+    /* Estado de ficha individual tras comprobar */
+    .code-chip.chip-correct {
+      border-color: var(--success-border);
+      background-color: #13301D;
+    }
+
+    .code-chip.chip-wrong {
+      border-color: var(--error-border);
+      background-color: #3A1518;
+    }
+
+    /* Clases de resaltado de sintaxis tipo IDE */
+    .syn-kw     { color: var(--syn-kw); }
+    .syn-lit    { color: var(--syn-lit); }
+    .syn-type   { color: var(--syn-type); }
+    .syn-str    { color: var(--syn-str); }
+    .syn-method { color: var(--syn-method); }
+    .syn-op     { color: var(--syn-op); }
+
+    /* =========================================================================
+       6. TARJETA DE FEEDBACK Y EXPLICACIÓN TÉCNICA
+       ========================================================================= */
+    .feedback-card {
+      display: none;
+      border-radius: 14px;
+      padding: 14px 16px;
+      border: 1.5px solid transparent;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .feedback-card.visible {
+      display: flex;
+      animation: fade-in 0.2s ease;
+    }
+
+    @keyframes fade-in {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .feedback-card.success {
+      background-color: var(--success-bg);
+      border-color: var(--success-border);
+    }
+
+    .feedback-card.error {
+      background-color: var(--error-bg);
+      border-color: var(--error-border);
+    }
+
+    .feedback-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-weight: 700;
+      font-size: var(--font-size-ui);
+    }
+
+    .feedback-card.success .feedback-header {
+      color: var(--success-text);
+    }
+
+    .feedback-card.error .feedback-header {
+      color: var(--error-text);
+    }
+
+    .feedback-points {
+      font-family: var(--font-mono);
+      font-size: var(--font-size-small);
+      padding: 3px 9px;
+      border-radius: 999px;
+      background-color: rgba(34, 197, 94, 0.18);
+      color: var(--success-text);
+      border: 1px solid rgba(34, 197, 94, 0.4);
+    }
+
+    .feedback-body {
+      margin: 0;
+      font-size: var(--font-size-ui);
+      color: var(--text-primary);
+      line-height: 1.5;
+      overflow-wrap: break-word;
+    }
+
+    .feedback-body code {
+      font-family: var(--font-mono);
+      font-size: 0.9em;
+      background-color: rgba(0, 0, 0, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 1px 6px;
+      border-radius: 5px;
+      color: var(--syn-type);
+      word-break: break-word;
+    }
+
+    /* =========================================================================
+       7. BARRA DE ACCIÓN INFERIOR FIJA (ZONA DEL PULGAR CON UNA SOLA MANO)
+       ========================================================================= */
+    .bottom-bar {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 560px;
+      z-index: 30;
+      background-color: rgba(0, 0, 0, 0.96);
+      border-top: 1px solid var(--border-subtle);
+      padding: 12px 14px max(12px, env(safe-area-inset-bottom)) 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-secondary {
+      min-height: 54px;
+      padding: 0 16px;
+      border-radius: 12px;
+      background-color: var(--bg-card);
+      border: 1.5px solid var(--border-strong);
+      color: var(--text-primary);
+      font-size: var(--font-size-ui);
+      font-weight: 600;
+      flex-shrink: 0;
+      transition: background-color 0.12s ease, opacity 0.12s ease;
+    }
+
+    .btn-secondary:active:not(:disabled) {
+      background-color: var(--bg-chip-active);
+      transform: scale(0.98);
+    }
+
+    .btn-secondary:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      flex: 1;
+      min-height: 54px;
+      padding: 0 18px;
+      border-radius: 12px;
+      background-color: var(--accent-primary);
+      color: #FFFFFF;
+      font-size: var(--font-size-ui);
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      transition: background-color 0.15s ease, opacity 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn-primary:active:not(:disabled) {
+      transform: scale(0.98);
+      background-color: var(--accent-primary-hover);
+    }
+
+    .btn-primary:disabled {
+      background-color: #1F2937;
+      color: #6B7280;
+      cursor: not-allowed;
+    }
+
+    .btn-primary.state-next {
+      background-color: #16A34A;
+      color: #FFFFFF;
+    }
+
+    .btn-primary.state-next:active {
+      background-color: #15803D;
+    }
+
+    /* =========================================================================
+       8. PANTALLA DE RESUMEN FINAL
+       ========================================================================= */
+    .summary-screen {
+      display: none;
+      flex-direction: column;
+      gap: 16px;
+      padding: 18px 14px 40px 14px;
+    }
+
+    .summary-screen.visible {
+      display: flex;
+      animation: fade-in 0.25s ease;
+    }
+
+    .summary-hero {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 22px 16px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .summary-emoji {
+      font-size: 40px;
+      line-height: 1;
+    }
+
+    .summary-title {
+      margin: 0;
+      font-size: calc(var(--font-size-title) + 4px);
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .summary-subtitle {
+      margin: 0;
+      color: var(--text-secondary);
+      font-size: var(--font-size-ui);
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .summary-stat-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      text-align: center;
+    }
+
+    .summary-stat-value {
+      font-family: var(--font-mono);
+      font-size: calc(var(--font-size-title) + 4px);
+      font-weight: 800;
+      color: var(--syn-type);
+    }
+
+    .summary-stat-value.green { color: var(--success-text); }
+    .summary-stat-value.amber { color: var(--streak-color); }
+    .summary-stat-value.purple { color: var(--syn-kw); }
+
+    .summary-stat-label {
+      font-size: var(--font-size-small);
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .breakdown-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .breakdown-title {
+      margin: 0;
+      font-size: var(--font-size-ui);
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .breakdown-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding-top: 8px;
+      border-top: 1px solid var(--border-subtle);
+      font-size: var(--font-size-ui);
+    }
+
+    .breakdown-row:first-of-type {
+      border-top: none;
+      padding-top: 0;
+    }
+
+    .breakdown-score {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    /* =========================================================================
+       9. MODAL DE CONFIRMACIÓN DE REINICIO (SIN window.confirm)
+       ========================================================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background-color: rgba(0, 0, 0, 0.82);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 400px;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: var(--font-size-title);
+      font-weight: 700;
+    }
+
+    .modal-text {
+      margin: 0;
+      color: var(--text-secondary);
+      font-size: var(--font-size-ui);
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- =====================================================================
+         CABECERA FIJA SUPERIOR: Título, control A-/A+ y marcador en vivo
+         ===================================================================== -->
+    <header class="top-header">
+      <div class="header-row">
+        <div class="brand-group">
+          <div class="brand-badge" aria-hidden="true">{J}</div>
+          <span class="brand-title">Java · ED</span>
+        </div>
+
+        <!-- Selector accesible de 4 niveles de tamaño de fuente -->
+        <div class="font-controls" role="group" aria-label="Tamaño de texto">
+          <button type="button" id="btnFontDown" class="font-btn" aria-label="Reducir tamaño de texto">A-</button>
+          <span id="fontLevelLabel" class="font-level-label" title="Nivel de tamaño actual">Normal</span>
+          <button type="button" id="btnFontUp" class="font-btn" aria-label="Aumentar tamaño de texto">A+</button>
+        </div>
+
+        <!-- Botón de reinicio rápido -->
+        <button type="button" id="btnOpenReset" class="icon-reset-btn" aria-label="Reiniciar partida" title="Reiniciar y re-barajar">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+            <path d="M3 3v5h5" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Marcadores de progreso, puntos y racha -->
+      <div class="stats-row" id="statsRow">
+        <span class="stat-pill">
+          Ejercicio <strong id="statProgress">1 / 25</strong>
+        </span>
+        <span class="stat-pill streak">
+          Racha <strong id="statStreak">0</strong>
+        </span>
+        <span class="stat-pill score">
+          Puntos <strong id="statScore">0</strong>
+        </span>
+      </div>
+
+      <!-- Barra visual de progreso -->
+      <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="25" aria-valuenow="1" id="progressTrack">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+    </header>
+
+    <!-- =====================================================================
+         VISTA DE JUEGO ACTIVO
+         ===================================================================== -->
+    <main class="main-content" id="gameView">
+      <!-- Enunciado del ejercicio actual -->
+      <section class="prompt-card" aria-live="polite">
+        <div class="prompt-meta">
+          <span id="levelBadge" class="level-badge basico">Nivel Básico</span>
+          <span id="topicTag" class="topic-tag">Variables</span>
+        </div>
+        <h1 id="promptText" class="prompt-text"></h1>
+      </section>
+
+      <!-- Zona superior donde se construye la respuesta -->
+      <div class="section-label">
+        <span>Tu código Java</span>
+        <span id="placedCounter">0 / 0 bloques</span>
+      </div>
+      <section id="answerZone" class="answer-zone" aria-label="Área de respuesta">
+        <!-- Las fichas seleccionadas se insertan dinámicamente aquí -->
+      </section>
+
+      <!-- Tarjeta de feedback (acierto con explicación o aviso de error) -->
+      <section id="feedbackCard" class="feedback-card" aria-live="assertive">
+        <div class="feedback-header">
+          <span id="feedbackTitle"></span>
+          <span id="feedbackPoints" class="feedback-points hidden"></span>
+        </div>
+        <p id="feedbackBody" class="feedback-body"></p>
+      </section>
+
+      <!-- Banco inferior de etiquetas desordenadas -->
+      <div class="section-label">
+        <span>Toca los bloques en orden</span>
+      </div>
+      <section id="bankZone" class="bank-zone" aria-label="Banco de bloques de código">
+        <!-- Las fichas desordenadas se insertan dinámicamente aquí -->
+      </section>
+    </main>
+
+    <!-- =====================================================================
+         BARRA INFERIOR FIJA PARA MANEJO CON UNA SOLA MANO
+         ===================================================================== -->
+    <footer class="bottom-bar" id="bottomBar">
+      <button type="button" id="btnClear" class="btn-secondary">Limpiar</button>
+      <button type="button" id="btnAction" class="btn-primary" disabled>Comprobar</button>
+    </footer>
+
+    <!-- =====================================================================
+         VISTA DE RESUMEN FINAL AL COMPLETAR LOS 25 EJERCICIOS
+         ===================================================================== -->
+    <section class="summary-screen" id="summaryView" aria-live="polite">
+      <div class="summary-hero">
+        <div class="summary-emoji" id="summaryEmoji" aria-hidden="true">🏆</div>
+        <h2 class="summary-title" id="summaryTitle">¡Partida completada!</h2>
+        <p class="summary-subtitle" id="summarySubtitle">Has superado los 25 retos de Estructuras de Datos en Java.</p>
+      </div>
+
+      <div class="summary-grid">
+        <div class="summary-stat-card">
+          <span class="summary-stat-value" id="finalScore">0</span>
+          <span class="summary-stat-label">Puntos totales</span>
+        </div>
+        <div class="summary-stat-card">
+          <span class="summary-stat-value green" id="finalAccuracy">0%</span>
+          <span class="summary-stat-label">A la primera</span>
+        </div>
+        <div class="summary-stat-card">
+          <span class="summary-stat-value amber" id="finalBestStreak">0</span>
+          <span class="summary-stat-label">Mejor racha</span>
+        </div>
+        <div class="summary-stat-card">
+          <span class="summary-stat-value purple" id="finalFirstTry">0 / 25</span>
+          <span class="summary-stat-label">Sin fallos</span>
+        </div>
+      </div>
+
+      <!-- Desglose por bloque temático -->
+      <div class="breakdown-card">
+        <h3 class="breakdown-title">Rendimiento por nivel (aciertos a la primera)</h3>
+        <div class="breakdown-row">
+          <span class="level-badge basico">Nivel Básico</span>
+          <span class="breakdown-score" id="breakdownBasico">0 / 9</span>
+        </div>
+        <div class="breakdown-row">
+          <span class="level-badge intermedio">Nivel Intermedio</span>
+          <span class="breakdown-score" id="breakdownIntermedio">0 / 8</span>
+        </div>
+        <div class="breakdown-row">
+          <span class="level-badge avanzado">Nivel Avanzado</span>
+          <span class="breakdown-score" id="breakdownAvanzado">0 / 8</span>
+        </div>
+      </div>
+
+      <button type="button" id="btnPlayAgain" class="btn-primary">
+        Nueva partida (Re-barajar los 25)
+      </button>
+    </section>
+  </div>
+
+  <!-- Modal de confirmación para reiniciar en mitad de la partida -->
+  <div class="modal-backdrop" id="resetModal" role="dialog" aria-modal="true" aria-labelledby="resetModalTitle">
+    <div class="modal-box">
+      <h2 id="resetModalTitle" class="modal-title">¿Reiniciar partida?</h2>
+      <p class="modal-text">Se volverán a barajar aleatoriamente los 25 ejercicios y el marcador volverá a cero.</p>
+      <div class="modal-actions">
+        <button type="button" id="btnCancelReset" class="btn-secondary" style="flex:1;">Cancelar</button>
+        <button type="button" id="btnConfirmReset" class="btn-primary" style="flex:1;">Re-barajar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       LÓGICA COMPLETA DEL JUEGO "JAVA PUZZLE · ESTRUCTURAS DE DATOS"
+       =========================================================================
+       Organización del código:
+       1. Banco de exactamente 25 ejercicios progresivos (Básico, Intermedio, Avanzado).
+       2. Clasificador automático de resaltado de sintaxis tipo IDE por token.
+       3. Algoritmo Fisher-Yates para barajado aleatorio sin repetición.
+       4. Estado global de la partida y lógica de puntuación/racha.
+       5. Renderizado reactivo del DOM (zona de respuesta, banco con huecos fantasma).
+       6. Validación estricta (con soporte de soluciones equivalentes y diagnósticos).
+       7. Control accesible de tamaño de fuente (4 niveles con persistencia localStorage).
+    */
+
+    (function () {
+      "use strict";
+
+      /* =======================================================================
+         1. DEFINICIÓN DE LOS 25 EJERCICIOS DE ESTRUCTURAS DE DATOS EN JAVA
+         =======================================================================
+         Cada ejercicio contiene:
+         - id: identificador único (1..25)
+         - level: "basico" | "intermedio" | "avanzado"
+         - levelLabel: texto visible de la insignia
+         - topic: tema concreto
+         - promptHtml: enunciado claro con formato inline
+         - solution: array ordenado de tokens exactos (todos se muestran en el banco)
+         - altSolutions: (opcional) arrays alternativos válidos cuando el orden de
+           dos sentencias independientes no altera la semántica en Java
+         - explanationHtml: explicación técnica que se muestra al acertar
+         - customErrorCheck: (opcional) función que devuelve un aviso pedagógico
+           específico si el usuario comete un error conceptual clásico
+      */
+      const EXERCISES = [
+        // ---------------------------------------------------------------------
+        // NIVEL BÁSICO (9 ejercicios): Variables, tipos, referencias y firmas
+        // ---------------------------------------------------------------------
+        {
+          id: 1,
+          level: "basico",
+          levelLabel: "Nivel Básico",
+          topic: "Variables",
+          promptHtml: "Declara e inicializa a cero un contador entero llamado <code>contador</code>.",
+          solution: ["int", "contador", "=", "0;"],
+          explanationHtml: "En Java siempre se escribe primero el tipo primitivo (<code>int</code>), luego el identificador (<code>contador</code>), el operador de asignación (<code>=</code>) y el valor inicial cerrado con punto y coma (<code>0;</code>)."
+        },
+        {
+          id: 2,
+          level: "basico",
+          levelLabel: "Nivel Básico",
+          topic: "Acumulador",
+          promptHtml: "Declara e inicializa a cero la variable decimal <code>suma</code> para acumular calificaciones.",
+          solution: ["double", "suma", "=", "0;"],
+          explanationHtml: "Usamos <code>double</code> para no perder decimales al sumar notas o calcular medias. Inicializarlo explícitamente a <code>0;</code> evita errores de compilación antes de usar <code>+=</code>."
+        },
+        {
+          id: 3,
+          level: "basico",
+          levelLabel: "Nivel Básico",
+          topic: "Matrices",
+          promptHtml: "Inicializa el valor máximo decimal <code>max</code> con la primera celda de la matriz <code>notas</code>.",
+          solution: ["double", "max", "=", "notas", "[0]", "[0];"],
+          explanationHtml: "Inicializar <code>max</code> con <code>notas[0][0]</code> (fila <code>0</code>, columna <code>0</code>) garantiza que el valor de partida pertenezca a la matriz, evitando errores si todas las notas fueran negativas o distintas de cero."
+        },
+        {
+          id: 4,
+          level: "basico",
+          levelLabel: "Nivel Básico",
+          topic: "Encapsulación",
+          promptHtml: "Declara los atributos privados de inicio (<code>first</code>) y fin (<code>last</code>) de tipo <code>Node</code> en <code>StringList</code>.",
+          solution: ["private", "Node", "first;", "private", "Node", "last;"],
+          altSolutions: [
+            ["private", "Node", "last;", "private", "Node", "first;"]
+          ],
+          explanationHtml: "Cada atributo lleva su modificador de visibilidad (<code>private</code>), el tipo de referencia (<code>Node</code>) y su nombre acabado en <code>;</code>. Hacerlos privados protege la integridad interna de la lista enlazada."
+        },
+        {
+          id: 5,
+          level: "basico",
+          levelLabel: "Nivel Básico",
+          topic: "Firma de método",
+          promptHtml: "Construye la cabecera del método público <code>add</code> que recibe un <code>String str</code> y no devuelve ningún valor.",
+          solution: ["public", "void", "add", "(", "String", "str", ")"],
+          explanationHtml: "La firma sigue estrictamente el orden: visibilidad (<code>public</code>), tipo de retorno (<code>void</code> si no devuelve nada), nombre del método (<code>add</code>) y parámetros entre paréntesis con tipo antes del nombre (<code>String str</code>)."
+        },
+        {
+          id: 6,
+          level: "basico",
+          levelLabel: "Nivel Básico",
+          topic: "Firma de método",
+          promptHtml: "Construye la cabecera del método público <code>size</code> que devuelve un entero y no recibe parámetros.",
+          solution: ["public", "int", "size", "()"],
+          explanationHtml: "Al devolver la cantidad de elementos de la lista, el tipo de retorno es <code>int</code>. Aunque no reciba argumentos, los paréntesis vacíos <code>()</code> son obligatorios en toda declaración de método."
+        },
+        {
+          id: 7,
+          level: "basico",
+          levelLabel: "Nivel Básico",
+          topic: "Firma de método",
+          promptHtml: "Construye la cabecera del método público <code>get</code> que recibe un índice entero <code>index</code> y devuelve un <code>String</code>.",
+          solution: ["public", "String", "get", "(", "int", "index", ")"],
+          explanationHtml: "El tipo de retorno (<code>String</code>) va justo antes del nombre del método (<code>get</code>), mientras que el tipo del índice recibido (<code>int</code>) precede al parámetro <code>index</code>."
+        },
+        {
+          id: 8,
+          level: "basico",
+          levelLabel: "Nivel Básico",
+          topic: "Firma de método",
+          promptHtml: "Construye la cabecera del método público <code>indexOf</code> que busca un <code>String str</code> y devuelve su posición entera.",
+          solution: ["public", "int", "indexOf", "(", "String", "str", ")"],
+          explanationHtml: "<code>indexOf</code> devuelve un <code>int</code> (el índice donde aparece el elemento o <code>-1</code> si no existe) y recibe el texto a buscar (<code>String str</code>) como parámetro."
+        },
+        {
+          id: 9,
+          level: "basico",
+          levelLabel: "Nivel Básico",
+          topic: "Firma de método",
+          promptHtml: "Construye la cabecera del método público <code>delete</code> que recibe un <code>String dato</code> para eliminarlo sin devolver nada.",
+          solution: ["public", "void", "delete", "(", "String", "dato", ")"],
+          explanationHtml: "Al igual que <code>add</code>, la visibilidad es <code>public</code>, el retorno es <code>void</code> y el parámetro indica primero su clase (<code>String</code>) y después su nombre (<code>dato</code>)."
+        },
+
+        // ---------------------------------------------------------------------
+        // NIVEL INTERMEDIO (8 ejercicios): Matrices notas[][] y bucles for
+        // ---------------------------------------------------------------------
+        {
+          id: 10,
+          level: "intermedio",
+          levelLabel: "Nivel Intermedio",
+          topic: "For · Filas",
+          promptHtml: "Construye el bucle <code>for</code> con índice <code>i</code> para recorrer todas las <strong>filas (alumnos)</strong> de la matriz <code>notas</code>.",
+          solution: ["for", "(", "int i = 0;", "i <", "notas.length;", "i++", ")"],
+          explanationHtml: "En una matriz bidimensional de Java, <code>notas.length</code> devuelve el número total de filas (alumnos). El orden del <code>for</code> es siempre: inicialización, condición y actualización."
+        },
+        {
+          id: 11,
+          level: "intermedio",
+          levelLabel: "Nivel Intermedio",
+          topic: "For · Columnas",
+          promptHtml: "Construye el bucle <code>for</code> con índice <code>j</code> para recorrer todas las <strong>columnas (asignaturas)</strong> usando la fila <code>0</code> de <code>notas</code>.",
+          solution: ["for", "(", "int j = 0;", "j <", "notas[0].length;", "j++", ")"],
+          explanationHtml: "Para recorrer columnas se consulta la longitud de una fila (<code>notas[0].length</code>), que representa cuántas asignaturas hay. Usar <code>notas.length</code> aquí provocaría errores si la matriz no es cuadrada."
+        },
+        {
+          id: 12,
+          level: "intermedio",
+          levelLabel: "Nivel Intermedio",
+          topic: "Acumulación",
+          promptHtml: "Acumula en <code>suma</code> la calificación del alumno <code>i</code> en la asignatura <code>j</code> de la matriz <code>notas</code>.",
+          solution: ["suma", "+=", "notas", "[i]", "[j];"],
+          explanationHtml: "En Java el primer corchete indica siempre la fila (<code>[i]</code>, alumno) y el segundo la columna (<code>[j]</code>, asignatura). Invertirlos como <code>notas[j][i]</code> lanza <code>ArrayIndexOutOfBoundsException</code> en matrices rectangulares.",
+          customErrorCheck: function (built) {
+            const idxI = built.indexOf("[i]");
+            const idxJ = built.indexOf("[j];");
+            if (idxI !== -1 && idxJ !== -1 && idxJ < idxI) {
+              return "Atención a los índices: en <code>notas[i][j]</code> siempre va primero la fila <code>[i]</code> y después la columna <code>[j]</code>.";
+            }
+            return null;
+          }
+        },
+        {
+          id: 13,
+          level: "intermedio",
+          levelLabel: "Nivel Intermedio",
+          topic: "Media · Columna",
+          promptHtml: "Calcula la media decimal de una <strong>asignatura (columna)</strong> dividiendo <code>suma</code> entre el número de alumnos.",
+          solution: ["double", "media", "=", "suma", "/", "notas.length;"],
+          explanationHtml: "Una asignatura tiene una nota por cada alumno (cada fila). Por eso se divide la suma acumulada entre <code>notas.length</code>, que es el número total de filas."
+        },
+        {
+          id: 14,
+          level: "intermedio",
+          levelLabel: "Nivel Intermedio",
+          topic: "Media · Fila",
+          promptHtml: "Calcula la media decimal del <strong>alumno <code>i</code> (fila)</strong> dividiendo <code>suma</code> entre sus asignaturas.",
+          solution: ["double", "media", "=", "suma", "/", "notas[i].length;"],
+          explanationHtml: "Un alumno tiene tantas calificaciones como columnas tiene su fila. Por eso dividimos entre <code>notas[i].length</code> y no entre <code>notas.length</code>."
+        },
+        {
+          id: 15,
+          level: "intermedio",
+          levelLabel: "Nivel Intermedio",
+          topic: "Máximo en matriz",
+          promptHtml: "Comprueba si la nota actual <code>notas[i][j]</code> supera a <code>max</code> y, en ese caso, actualiza <code>max</code>.",
+          solution: ["if", "(notas[i][j]", ">", "max)", "{", "max =", "notas[i][j];", "}"],
+          explanationHtml: "Primero evaluamos la condición <code>notas[i][j] > max</code> dentro del <code>if</code>; si es cierta, asignamos el nuevo máximo colocando la variable destino <code>max</code> a la izquierda del operador <code>=</code>."
+        },
+        {
+          id: 16,
+          level: "intermedio",
+          levelLabel: "Nivel Intermedio",
+          topic: "Recorrido por columnas",
+          promptHtml: "Anida los dos bucles <code>for</code> para recorrer <code>notas</code> <strong>por columnas</strong> (primero cada asignatura <code>j</code>, y dentro cada alumno <code>i</code>).",
+          solution: [
+            "for (int j = 0;", "j <", "notas[0].length;", "j++)",
+            "for (int i = 0;", "i <", "notas.length;", "i++)"
+          ],
+          explanationHtml: "Para recorrer por columnas, el bucle exterior fija la columna <code>j</code> hasta <code>notas[0].length</code>, y el bucle interior desciende por todas las filas <code>i</code> hasta <code>notas.length</code>.",
+          customErrorCheck: function (built) {
+            if (built[0] === "for (int i = 0;") {
+              return "Has puesto el bucle de filas (<code>i</code>) fuera. Para recorrer <strong>por columnas</strong>, el bucle exterior debe ser <code>j</code> (columnas) y el interior <code>i</code> (filas).";
+            }
+            return null;
+          }
+        },
+        {
+          id: 17,
+          level: "intermedio",
+          levelLabel: "Nivel Intermedio",
+          topic: "Recorrido por filas",
+          promptHtml: "Anida los dos bucles <code>for</code> para recorrer <code>notas</code> <strong>por filas</strong> (primero cada alumno <code>i</code>, y dentro cada asignatura <code>j</code>).",
+          solution: [
+            "for (int i = 0;", "i <", "notas.length;", "i++)",
+            "for (int j = 0;", "j <", "notas[i].length;", "j++)"
+          ],
+          explanationHtml: "En el recorrido por filas, el bucle exterior selecciona el alumno <code>i</code> (hasta <code>notas.length</code>) y el interior recorre sus asignaturas <code>j</code> (hasta <code>notas[i].length</code>).",
+          customErrorCheck: function (built) {
+            if (built[0] === "for (int j = 0;") {
+              return "Has puesto el bucle de columnas (<code>j</code>) fuera. Para recorrer <strong>por filas</strong>, el bucle exterior debe ser <code>i</code> (alumnos) y el interior <code>j</code> (asignaturas).";
+            }
+            return null;
+          }
+        },
+
+        // ---------------------------------------------------------------------
+        // NIVEL AVANZADO (8 ejercicios): Nodos y Listas Enlazadas (StringList)
+        // ---------------------------------------------------------------------
+        {
+          id: 18,
+          level: "avanzado",
+          levelLabel: "Nivel Avanzado",
+          topic: "Constructor",
+          promptHtml: "Implementa el constructor de <code>StringList</code> dejando la lista inicialmente vacía.",
+          solution: ["public", "StringList()", "{", "first = null;", "last = null;", "}"],
+          altSolutions: [
+            ["public", "StringList()", "{", "last = null;", "first = null;", "}"]
+          ],
+          explanationHtml: "El constructor lleva el mismo nombre que la clase (<code>StringList</code>) sin tipo de retorno. Una lista enlazada está vacía cuando tanto <code>first</code> como <code>last</code> apuntan a <code>null</code>."
+        },
+        {
+          id: 19,
+          level: "avanzado",
+          levelLabel: "Nivel Avanzado",
+          topic: "Instanciación",
+          promptHtml: "Crea una nueva instancia de <code>Node</code> llamada <code>node</code> pasando el texto <code>str</code> al constructor.",
+          solution: ["Node", "node", "=", "new", "Node(str);"],
+          explanationHtml: "Primero indicamos la clase (<code>Node</code>) y el nombre de la variable (<code>node</code>); a la derecha, el operador <code>new</code> reserva memoria en el heap y llama al constructor <code>Node(str)</code>."
+        },
+        {
+          id: 20,
+          level: "avanzado",
+          levelLabel: "Nivel Avanzado",
+          topic: "Lista vacía",
+          promptHtml: "Escribe la condición <code>if</code> que comprueba si la lista enlazada está vacía.",
+          solution: ["if", "(", "first", "==", "null", ")"],
+          altSolutions: [
+            ["if", "(", "null", "==", "first", ")"]
+          ],
+          explanationHtml: "Para comparar referencias con <code>null</code> se usa el operador de igualdad <code>==</code> (nunca <code>=</code> ni <code>.equals()</code>). Si <code>first == null</code>, no existe ningún nodo en la lista."
+        },
+        {
+          id: 21,
+          level: "avanzado",
+          levelLabel: "Nivel Avanzado",
+          topic: "Inserción vacía",
+          promptHtml: "Inserta el nuevo nodo <code>node</code> cuando la lista está vacía, haciendo que sea a la vez el primero y el último.",
+          solution: ["first", "=", "node;", "last", "=", "node;"],
+          altSolutions: [
+            ["last", "=", "node;", "first", "=", "node;"]
+          ],
+          explanationHtml: "Cuando la lista tiene un único elemento, tanto <code>first</code> como <code>last</code> deben referenciar al mismo objeto <code>node</code> para mantener consistentes futuras inserciones."
+        },
+        {
+          id: 22,
+          level: "avanzado",
+          levelLabel: "Nivel Avanzado",
+          topic: "Enlace crítico",
+          promptHtml: "Inserta <code>node</code> al final de una lista <strong>NO vacía</strong> respetando el orden crítico de los punteros.",
+          solution: ["last.next", "=", "node;", "last", "=", "node;"],
+          explanationHtml: "Orden CRÍTICO: primero enlazamos el antiguo último nodo al nuevo (<code>last.next = node;</code>) y SOLO DESPUÉS movemos la referencia <code>last = node;</code>. Si movieras <code>last</code> primero, el nodo anterior quedaría desconectado y el nuevo nodo apuntaría a sí mismo.",
+          customErrorCheck: function (built) {
+            const idxLast = built.indexOf("last");
+            const idxLastNext = built.indexOf("last.next");
+            if (idxLast !== -1 && idxLastNext !== -1 && idxLast < idxLastNext) {
+              return "¡Error clásico de punteros! Si haces <code>last = node;</code> primero, pierdes la referencia al antiguo último nodo y luego harías que el nuevo nodo apunte a sí mismo. Enlaza primero <code>last.next = node;</code>.";
+            }
+            return null;
+          }
+        },
+        {
+          id: 23,
+          level: "avanzado",
+          levelLabel: "Nivel Avanzado",
+          topic: "Puntero auxiliar",
+          promptHtml: "Declara el puntero auxiliar <code>aux</code> de tipo <code>Node</code> apuntando al principio de la lista para poder recorrerla sin perder <code>first</code>.",
+          solution: ["Node", "aux", "=", "first;"],
+          explanationHtml: "Nunca debemos mover directamente <code>first</code> al recorrer una lista, porque perderíamos los nodos anteriores en memoria. Usar una referencia auxiliar <code>Node aux = first;</code> conserva intacta la cabecera."
+        },
+        {
+          id: 24,
+          level: "avanzado",
+          levelLabel: "Nivel Avanzado",
+          topic: "Bucle recorrido",
+          promptHtml: "Construye la cabecera del bucle <code>while</code> que continúa recorriendo la lista mientras el puntero <code>aux</code> apunte a un nodo válido.",
+          solution: ["while", "(", "aux", "!=", "null", ")"],
+          altSolutions: [
+            ["while", "(", "null", "!=", "aux", ")"]
+          ],
+          explanationHtml: "El último nodo tiene <code>next == null</code>. Al avanzar con <code>aux = aux.next;</code>, <code>aux</code> pasará a valer <code>null</code> tras visitar el último nodo, por lo que <code>while (aux != null)</code> recorre exactamente todos los nodos."
+        },
+        {
+          id: 25,
+          level: "avanzado",
+          levelLabel: "Nivel Avanzado",
+          topic: "Avance seguro",
+          promptHtml: "Si <code>aux</code> no es nulo, desplaza el puntero auxiliar <code>aux</code> al siguiente nodo de la lista.",
+          solution: ["if", "(aux != null)", "aux", "=", "aux.next;"],
+          explanationHtml: "Comprobar <code>aux != null</code> evita <code>NullPointerException</code> al acceder a <code>aux.next</code>. Además, <code>aux = aux.next;</code> mueve el puntero hacia delante (ponerlo al revés corrompería el enlace del nodo).",
+          customErrorCheck: function (built) {
+            if (built.indexOf("aux.next;") !== -1 && built.indexOf("aux") !== -1 && built.indexOf("aux.next;") < built.indexOf("aux")) {
+              return "Cuidado con el sentido de la asignación: para avanzar el puntero debes escribir <code>aux = aux.next;</code> (variable que se actualiza siempre a la izquierda).";
+            }
+            return null;
+          }
+        }
+      ];
+
+      /* =======================================================================
+         2. CLASIFICADOR DE SINTAXIS TIPO IDE PARA CADA TOKEN
+         =======================================================================
+         Devuelve una clase CSS (.syn-kw, .syn-type, .syn-lit, etc.) para
+         colorear cada bloque de código con alto contraste sobre negro puro.
+      */
+      function getSyntaxClass(token) {
+        const clean = token.trim();
+
+        // Palabras clave y cabeceras de control
+        if (
+          /^(public|private|protected|void|new|if|else|for|while|return)$/.test(clean) ||
+          clean.startsWith("for (") ||
+          clean.startsWith("(aux") ||
+          clean.startsWith("(notas")
+        ) {
+          if (clean.startsWith("(notas") || clean.startsWith("(aux")) {
+            return "syn-str";
+          }
+          return "syn-kw";
+        }
+
+        // Tipos primitivos y clases
+        if (/^(int|double|boolean|char|String|Node|StringList)$/.test(clean) || clean.startsWith("int ")) {
+          return "syn-type";
+        }
+
+        // Literales numéricos y null
+        if (/^(null|0|0;|true|false)$/.test(clean)) {
+          return "syn-lit";
+        }
+
+        // Métodos y constructores
+        if (/^(add|size|get|indexOf|delete|StringList\(\)|Node\(str\);)$/.test(clean)) {
+          return "syn-method";
+        }
+
+        // Operadores y símbolos de puntuación
+        if (/^(\(|\)|\(\)|\{|\}|=|==|!=|\+=|\/|>|<|i\+\+|j\+\+|i\+\+\)|j\+\+\)|i <|j <)$/.test(clean)) {
+          return "syn-op";
+        }
+
+        // Propiedades de longitud o índices
+        if (clean.includes(".length") || clean.startsWith("[")) {
+          return "syn-type";
+        }
+
+        // Variables, referencias y expresiones de datos
+        return "syn-str";
+      }
+
+      /* =======================================================================
+         3. ALGORITMO FISHER-YATES (ALEATORIEDAD REAL SIN REPETICIÓN)
+         =======================================================================
+         Devuelve una nueva copia barajada uniformemente del array recibido.
+      */
+      function fisherYatesShuffle(array) {
+        const copy = array.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const temp = copy[i];
+          copy[i] = copy[j];
+          copy[j] = temp;
+        }
+        return copy;
+      }
+
+      /* Baraja los tokens de un ejercicio asegurando que no salgan ya ordenados */
+      function createShuffledTokens(solution) {
+        const tokenObjects = solution.map(function (text, index) {
+          return {
+            uid: index, // Identificador único para soportar tokens repetidos (ej. dos "=")
+            text: text,
+            synClass: getSyntaxClass(text)
+          };
+        });
+
+        let shuffled = fisherYatesShuffle(tokenObjects);
+
+        // Si por azar el barajado coincide exactamente con la solución, reintentar
+        let attempts = 0;
+        while (
+          attempts < 10 &&
+          shuffled.length > 1 &&
+          shuffled.every(function (item, idx) { return item.text === solution[idx]; })
+        ) {
+          shuffled = fisherYatesShuffle(tokenObjects);
+          attempts++;
+        }
+
+        // Salvaguarda final si todos los reintentos coincidieron (ej. arrays muy cortos)
+        if (
+          shuffled.length > 1 &&
+          shuffled.every(function (item, idx) { return item.text === solution[idx]; })
+        ) {
+          const tmp = shuffled[0];
+          shuffled[0] = shuffled[shuffled.length - 1];
+          shuffled[shuffled.length - 1] = tmp;
+        }
+
+        return shuffled;
+      }
+
+      /* =======================================================================
+         4. ESTADO DE LA PARTIDA Y REFERENCIAS AL DOM
+         ======================================================================= */
+      const FONT_LEVEL_NAMES = {
+        1: "Normal",
+        2: "Grande",
+        3: "Muy G.",
+        4: "Extra G."
+      };
+
+      const state = {
+        deck: [],                // Los 25 ejercicios barajados en esta partida
+        currentIndex: 0,         // Índice del ejercicio actual (0..24)
+        bankTokens: [],          // Tokens barajados del ejercicio actual
+        selectedUids: [],        // Orden de uids colocados en el área de respuesta
+        score: 0,                // Puntos acumulados
+        streak: 0,               // Racha actual de aciertos a la primera
+        bestStreak: 0,           // Mejor racha de la partida
+        failedCurrent: false,    // Si el usuario ya falló algún intento en este ejercicio
+        attemptsOnCurrent: 0,    // Número de intentos erróneos en el ejercicio actual
+        solvedCurrent: false,    // Si el ejercicio actual ya fue resuelto
+        firstTryTotal: 0,        // Total de ejercicios acertados a la primera
+        wrongPositions: [],      // Índices en rojo tras un intento incorrecto
+        levelStats: {
+          basico: { firstTry: 0, total: 0 },
+          intermedio: { firstTry: 0, total: 0 },
+          avanzado: { firstTry: 0, total: 0 }
+        },
+        fontLevel: 1
+      };
+
+      // Cache de nodos del DOM para evitar consultas repetidas
+      const dom = {
+        html: document.documentElement,
+        btnFontDown: document.getElementById("btnFontDown"),
+        btnFontUp: document.getElementById("btnFontUp"),
+        fontLevelLabel: document.getElementById("fontLevelLabel"),
+        btnOpenReset: document.getElementById("btnOpenReset"),
+        statsRow: document.getElementById("statsRow"),
+        statProgress: document.getElementById("statProgress"),
+        statStreak: document.getElementById("statStreak"),
+        statScore: document.getElementById("statScore"),
+        progressTrack: document.getElementById("progressTrack"),
+        progressFill: document.getElementById("progressFill"),
+        gameView: document.getElementById("gameView"),
+        bottomBar: document.getElementById("bottomBar"),
+        levelBadge: document.getElementById("levelBadge"),
+        topicTag: document.getElementById("topicTag"),
+        promptText: document.getElementById("promptText"),
+        placedCounter: document.getElementById("placedCounter"),
+        answerZone: document.getElementById("answerZone"),
+        bankZone: document.getElementById("bankZone"),
+        feedbackCard: document.getElementById("feedbackCard"),
+        feedbackTitle: document.getElementById("feedbackTitle"),
+        feedbackPoints: document.getElementById("feedbackPoints"),
+        feedbackBody: document.getElementById("feedbackBody"),
+        btnClear: document.getElementById("btnClear"),
+        btnAction: document.getElementById("btnAction"),
+        summaryView: document.getElementById("summaryView"),
+        summaryEmoji: document.getElementById("summaryEmoji"),
+        summaryTitle: document.getElementById("summaryTitle"),
+        summarySubtitle: document.getElementById("summarySubtitle"),
+        finalScore: document.getElementById("finalScore"),
+        finalAccuracy: document.getElementById("finalAccuracy"),
+        finalBestStreak: document.getElementById("finalBestStreak"),
+        finalFirstTry: document.getElementById("finalFirstTry"),
+        breakdownBasico: document.getElementById("breakdownBasico"),
+        breakdownIntermedio: document.getElementById("breakdownIntermedio"),
+        breakdownAvanzado: document.getElementById("breakdownAvanzado"),
+        btnPlayAgain: document.getElementById("btnPlayAgain"),
+        resetModal: document.getElementById("resetModal"),
+        btnCancelReset: document.getElementById("btnCancelReset"),
+        btnConfirmReset: document.getElementById("btnConfirmReset")
+      };
+
+      /* =======================================================================
+         5. GESTIÓN DEL TAMAÑO DE FUENTE ACCESIBLE (4 NIVELES)
+         ======================================================================= */
+      function applyFontLevel(level) {
+        const clamped = Math.max(1, Math.min(4, level));
+        state.fontLevel = clamped;
+        dom.html.setAttribute("data-font-level", String(clamped));
+        dom.fontLevelLabel.textContent = FONT_LEVEL_NAMES[clamped];
+        dom.btnFontDown.disabled = clamped <= 1;
+        dom.btnFontUp.disabled = clamped >= 4;
+
+        try {
+          localStorage.setItem("javaPuzzleFontLevel", String(clamped));
+        } catch (_) {
+          // Ignorar si el almacenamiento local no está disponible
+        }
+      }
+
+      function initFontLevel() {
+        let saved = 1;
+        try {
+          const raw = localStorage.getItem("javaPuzzleFontLevel");
+          if (raw) {
+            const parsed = parseInt(raw, 10);
+            if (parsed >= 1 && parsed <= 4) saved = parsed;
+          }
+        } catch (_) {
+          saved = 1;
+        }
+        applyFontLevel(saved);
+      }
+
+      /* =======================================================================
+         6. INICIO DE PARTIDA Y CARGA DE CADA EJERCICIO
+         ======================================================================= */
+      function startNewGame() {
+        // Barajado Fisher-Yates de los 25 ejercicios sin repetición
+        state.deck = fisherYatesShuffle(EXERCISES);
+        state.currentIndex = 0;
+        state.score = 0;
+        state.streak = 0;
+        state.bestStreak = 0;
+        state.firstTryTotal = 0;
+        state.levelStats = {
+          basico: { firstTry: 0, total: 0 },
+          intermedio: { firstTry: 0, total: 0 },
+          avanzado: { firstTry: 0, total: 0 }
+        };
+
+        // Contar totales reales por nivel desde el mazo
+        state.deck.forEach(function (ex) {
+          state.levelStats[ex.level].total++;
+        });
+
+        // Mostrar vista de juego y ocultar resumen
+        dom.summaryView.classList.remove("visible");
+        dom.gameView.classList.remove("hidden");
+        dom.bottomBar.classList.remove("hidden");
+        dom.statsRow.classList.remove("hidden");
+        dom.progressTrack.classList.remove("hidden");
+
+        loadExercise(0);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      function loadExercise(index) {
+        const ex = state.deck[index];
+        state.currentIndex = index;
+        state.bankTokens = createShuffledTokens(ex.solution);
+        state.selectedUids = [];
+        state.failedCurrent = false;
+        state.attemptsOnCurrent = 0;
+        state.solvedCurrent = false;
+        state.wrongPositions = [];
+
+        // Actualizar enunciado e insignias de nivel
+        dom.levelBadge.className = "level-badge " + ex.level;
+        dom.levelBadge.textContent = ex.levelLabel;
+        dom.topicTag.textContent = ex.topic;
+        dom.promptText.innerHTML = ex.promptHtml;
+
+        // Ocultar tarjeta de feedback anterior
+        hideFeedback();
+        dom.answerZone.classList.remove("is-correct", "is-error");
+
+        // Restaurar botones de acción
+        dom.btnAction.classList.remove("state-next");
+        dom.btnAction.textContent = "Comprobar";
+        dom.btnClear.disabled = true;
+
+        updateHeaderStats();
+        renderTokens();
+      }
+
+      /* =======================================================================
+         7. RENDERIZADO DE MARCADORES, ZONA DE RESPUESTA Y BANCO DE TOKENS
+         ======================================================================= */
+      function updateHeaderStats() {
+        const total = state.deck.length;
+        const displayNum = Math.min(state.currentIndex + 1, total);
+        const completedCount = state.solvedCurrent ? state.currentIndex + 1 : state.currentIndex;
+        const pct = Math.round((completedCount / total) * 100);
+
+        dom.statProgress.textContent = displayNum + " / " + total;
+        dom.statStreak.textContent = String(state.streak);
+        dom.statScore.textContent = String(state.score);
+        dom.progressTrack.setAttribute("aria-valuenow", String(completedCount));
+        dom.progressFill.style.width = pct + "%";
+      }
+
+      function findTokenByUid(uid) {
+        for (let i = 0; i < state.bankTokens.length; i++) {
+          if (state.bankTokens[i].uid === uid) return state.bankTokens[i];
+        }
+        return null;
+      }
+
+      function renderTokens() {
+        const ex = state.deck[state.currentIndex];
+        const totalNeeded = ex.solution.length;
+        const placedCount = state.selectedUids.length;
+
+        dom.placedCounter.textContent = placedCount + " / " + totalNeeded + " bloques";
+
+        // 1) Renderizar zona de respuesta superior
+        dom.answerZone.innerHTML = "";
+        if (placedCount === 0) {
+          const placeholder = document.createElement("div");
+          placeholder.className = "answer-placeholder";
+          placeholder.textContent = "Pulsa los bloques de abajo en el orden correcto...";
+          dom.answerZone.appendChild(placeholder);
+        } else {
+          state.selectedUids.forEach(function (uid, positionIdx) {
+            const token = findTokenByUid(uid);
+            if (!token) return;
+
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "code-chip " + token.synClass;
+            btn.textContent = token.text;
+            btn.setAttribute("aria-label", "Quitar bloque " + token.text);
+
+            if (state.solvedCurrent) {
+              btn.classList.add("chip-correct");
+              btn.disabled = true;
+            } else if (state.wrongPositions.indexOf(positionIdx) !== -1) {
+              btn.classList.add("chip-wrong");
+            }
+
+            // Al pulsar una etiqueta ya colocada, se devuelve al banco
+            btn.addEventListener("click", function () {
+              if (state.solvedCurrent) return;
+              removeTokenAt(positionIdx);
+            });
+
+            dom.answerZone.appendChild(btn);
+          });
+        }
+
+        // 2) Renderizar banco inferior manteniendo huecos fantasma estables
+        dom.bankZone.innerHTML = "";
+        state.bankTokens.forEach(function (token) {
+          const isUsed = state.selectedUids.indexOf(token.uid) !== -1;
+
+          const slot = document.createElement("div");
+          slot.className = "token-slot" + (isUsed ? " is-used" : "");
+
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "code-chip " + token.synClass;
+          btn.textContent = token.text;
+          btn.disabled = isUsed || state.solvedCurrent;
+          btn.setAttribute("aria-label", "Añadir bloque " + token.text);
+
+          btn.addEventListener("click", function () {
+            if (state.solvedCurrent || isUsed) return;
+            addToken(token.uid);
+          });
+
+          slot.appendChild(btn);
+          dom.bankZone.appendChild(slot);
+        });
+
+        // 3) Actualizar estado de los botones inferiores
+        if (!state.solvedCurrent) {
+          dom.btnClear.disabled = placedCount === 0;
+          dom.btnAction.disabled = placedCount === 0;
+        } else {
+          dom.btnClear.disabled = true;
+          dom.btnAction.disabled = false;
+        }
+      }
+
+      /* Añadir una etiqueta del banco al área de respuesta */
+      function addToken(uid) {
+        clearErrorHighlight();
+        state.selectedUids.push(uid);
+        renderTokens();
+      }
+
+      /* Devolver una etiqueta colocada al banco */
+      function removeTokenAt(positionIdx) {
+        clearErrorHighlight();
+        state.selectedUids.splice(positionIdx, 1);
+        renderTokens();
+      }
+
+      /* Limpiar toda el área de respuesta */
+      function clearAnswer() {
+        if (state.solvedCurrent || state.selectedUids.length === 0) return;
+        clearErrorHighlight();
+        state.selectedUids = [];
+        renderTokens();
+      }
+
+      function clearErrorHighlight() {
+        if (state.wrongPositions.length > 0 || dom.answerZone.classList.contains("is-error")) {
+          state.wrongPositions = [];
+          dom.answerZone.classList.remove("is-error");
+          hideFeedback();
+        }
+      }
+
+      /* =======================================================================
+         8. COMPROBACIÓN DE RESPUESTA, PUNTUACIÓN Y FEEDBACK PEDAGÓGICO
+         ======================================================================= */
+      function getAllValidSolutions(ex) {
+        const list = [ex.solution];
+        if (Array.isArray(ex.altSolutions)) {
+          ex.altSolutions.forEach(function (alt) {
+            list.push(alt);
+          });
+        }
+        return list;
+      }
+
+      /* Busca la solución válida más parecida al intento del usuario para
+         marcar en rojo únicamente los bloques que están fuera de lugar */
+      function findClosestSolution(builtTexts, validSolutions) {
+        let bestSol = validSolutions[0];
+        let bestMatches = -1;
+
+        validSolutions.forEach(function (sol) {
+          let matches = 0;
+          const len = Math.min(builtTexts.length, sol.length);
+          for (let i = 0; i < len; i++) {
+            if (builtTexts[i] === sol[i]) matches++;
+          }
+          if (matches > bestMatches) {
+            bestMatches = matches;
+            bestSol = sol;
+          }
+        });
+
+        return bestSol;
+      }
+
+      function checkAnswer() {
+        const ex = state.deck[state.currentIndex];
+        const builtTexts = state.selectedUids.map(function (uid) {
+          const t = findTokenByUid(uid);
+          return t ? t.text : "";
+        });
+
+        const validSolutions = getAllValidSolutions(ex);
+
+        // Comprobar si coincide exactamente con alguna solución válida
+        const isCorrect = validSolutions.some(function (sol) {
+          if (sol.length !== builtTexts.length) return false;
+          for (let i = 0; i < sol.length; i++) {
+            if (sol[i] !== builtTexts[i]) return false;
+          }
+          return true;
+        });
+
+        if (isCorrect) {
+          handleSuccess(ex);
+        } else {
+          handleError(ex, builtTexts, validSolutions);
+        }
+      }
+
+      function handleSuccess(ex) {
+        state.solvedCurrent = true;
+        state.wrongPositions = [];
+
+        // Cálculo de puntuación:
+        // +100 puntos si acierta a la primera; penalización leve (-20 por fallo, mínimo +40)
+        const earnedPoints = state.failedCurrent
+          ? Math.max(40, 100 - state.attemptsOnCurrent * 20)
+          : 100;
+
+        state.score += earnedPoints;
+
+        if (!state.failedCurrent) {
+          state.streak++;
+          state.firstTryTotal++;
+          state.levelStats[ex.level].firstTry++;
+          if (state.streak > state.bestStreak) {
+            state.bestStreak = state.streak;
+          }
+        }
+
+        // Actualizar interfaz con feedback verde y explicación técnica
+        dom.answerZone.classList.remove("is-error");
+        dom.answerZone.classList.add("is-correct");
+
+        showFeedback(
+          "success",
+          state.failedCurrent ? "¡Corregido correctamente!" : "¡Correcto a la primera!",
+          ex.explanationHtml,
+          "+" + earnedPoints + " pts"
+        );
+
+        // Cambiar botón principal a "Siguiente" o "Ver resumen"
+        dom.btnAction.classList.add("state-next");
+        dom.btnAction.textContent =
+          state.currentIndex === state.deck.length - 1
+            ? "Ver resumen final →"
+            : "Siguiente ejercicio →";
+
+        updateHeaderStats();
+        renderTokens();
+
+        // Desplazar suavemente si el feedback queda debajo del pliegue en pantallas pequeñas
+        dom.feedbackCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+
+      function handleError(ex, builtTexts, validSolutions) {
+        state.failedCurrent = true;
+        state.attemptsOnCurrent++;
+        state.streak = 0;
+
+        // Identificar qué bloques colocados no coinciden con la solución más cercana
+        const closest = findClosestSolution(builtTexts, validSolutions);
+        const wrongIdx = [];
+        for (let i = 0; i < builtTexts.length; i++) {
+          if (builtTexts[i] !== closest[i]) {
+            wrongIdx.push(i);
+          }
+        }
+        state.wrongPositions = wrongIdx;
+
+        // Reiniciar la animación de sacudida suave si ya estaba activa
+        dom.answerZone.classList.remove("is-error");
+        void dom.answerZone.offsetWidth;
+        dom.answerZone.classList.add("is-error");
+
+        // Construir mensaje de ayuda sin borrar la respuesta del usuario
+        let messageHtml = "";
+        const missing = ex.solution.length - builtTexts.length;
+
+        if (typeof ex.customErrorCheck === "function") {
+          const customMsg = ex.customErrorCheck(builtTexts);
+          if (customMsg) messageHtml = customMsg;
+        }
+
+        if (!messageHtml) {
+          if (missing > 0) {
+            messageHtml =
+              "Faltan <strong>" +
+              missing +
+              "</strong> " +
+              (missing === 1 ? "bloque" : "bloques") +
+              " por colocar. Toca cualquier bloque marcado en rojo para devolverlo al banco y reordenarlo.";
+          } else {
+            messageHtml =
+              "El orden no es correcto todavía. Toca los bloques marcados en rojo para devolverlos al banco y corregirlos.";
+          }
+        }
+
+        showFeedback("error", "Revisa el orden de los bloques", messageHtml, null);
+        updateHeaderStats();
+        renderTokens();
+      }
+
+      function showFeedback(type, title, bodyHtml, pointsLabel) {
+        dom.feedbackCard.className = "feedback-card visible " + type;
+        dom.feedbackTitle.textContent = title;
+        dom.feedbackBody.innerHTML = bodyHtml;
+
+        if (pointsLabel) {
+          dom.feedbackPoints.textContent = pointsLabel;
+          dom.feedbackPoints.classList.remove("hidden");
+        } else {
+          dom.feedbackPoints.classList.add("hidden");
+        }
+      }
+
+      function hideFeedback() {
+        dom.feedbackCard.className = "feedback-card";
+        dom.feedbackPoints.classList.add("hidden");
+      }
+
+      /* =======================================================================
+         9. TRANSICIÓN AL SIGUIENTE EJERCICIO Y PANTALLA DE RESUMEN FINAL
+         ======================================================================= */
+      function handlePrimaryAction() {
+        if (!state.solvedCurrent) {
+          checkAnswer();
+          return;
+        }
+
+        // Pasar al siguiente ejercicio o mostrar el resumen si era el último (25/25)
+        if (state.currentIndex < state.deck.length - 1) {
+          loadExercise(state.currentIndex + 1);
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        } else {
+          showSummaryScreen();
+        }
+      }
+
+      function showSummaryScreen() {
+        const total = state.deck.length;
+        const accuracy = Math.round((state.firstTryTotal / total) * 100);
+
+        dom.gameView.classList.add("hidden");
+        dom.bottomBar.classList.add("hidden");
+        dom.statsRow.classList.add("hidden");
+        dom.progressTrack.classList.add("hidden");
+        dom.summaryView.classList.add("visible");
+
+        // Mensaje personalizado según el porcentaje de acierto a la primera
+        if (accuracy >= 90) {
+          dom.summaryEmoji.textContent = "🏆";
+          dom.summaryTitle.textContent = "¡Dominio sobresaliente!";
+          dom.summarySubtitle.textContent = "Controlas con precisión matrices, bucles y punteros en listas enlazadas.";
+        } else if (accuracy >= 70) {
+          dom.summaryEmoji.textContent = "🎯";
+          dom.summaryTitle.textContent = "¡Muy buen trabajo!";
+          dom.summarySubtitle.textContent = "Tienes una base sólida; otra ronda te ayudará a afianzar los detalles de sintaxis.";
+        } else {
+          dom.summaryEmoji.textContent = "💪";
+          dom.summaryTitle.textContent = "¡Reto completado!";
+          dom.summarySubtitle.textContent = "Has terminado los 25 ejercicios. Repite la partida barajada para consolidar el orden lógico.";
+        }
+
+        dom.finalScore.textContent = String(state.score);
+        dom.finalAccuracy.textContent = accuracy + "%";
+        dom.finalBestStreak.textContent = String(state.bestStreak);
+        dom.finalFirstTry.textContent = state.firstTryTotal + " / " + total;
+
+        dom.breakdownBasico.textContent =
+          state.levelStats.basico.firstTry + " / " + state.levelStats.basico.total;
+        dom.breakdownIntermedio.textContent =
+          state.levelStats.intermedio.firstTry + " / " + state.levelStats.intermedio.total;
+        dom.breakdownAvanzado.textContent =
+          state.levelStats.avanzado.firstTry + " / " + state.levelStats.avanzado.total;
+
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      /* =======================================================================
+         10. EVENTOS DE INTERFAZ E INICIALIZACIÓN
+         ======================================================================= */
+      dom.btnFontDown.addEventListener("click", function () {
+        applyFontLevel(state.fontLevel - 1);
+      });
+
+      dom.btnFontUp.addEventListener("click", function () {
+        applyFontLevel(state.fontLevel + 1);
+      });
+
+      dom.btnClear.addEventListener("click", clearAnswer);
+      dom.btnAction.addEventListener("click", handlePrimaryAction);
+      dom.btnPlayAgain.addEventListener("click", startNewGame);
+
+      // Modal de reinicio
+      dom.btnOpenReset.addEventListener("click", function () {
+        dom.resetModal.classList.add("open");
+      });
+
+      dom.btnCancelReset.addEventListener("click", function () {
+        dom.resetModal.classList.remove("open");
+      });
+
+      dom.btnConfirmReset.addEventListener("click", function () {
+        dom.resetModal.classList.remove("open");
+        startNewGame();
+      });
+
+      dom.resetModal.addEventListener("click", function (event) {
+        if (event.target === dom.resetModal) {
+          dom.resetModal.classList.remove("open");
+        }
+      });
+
+      // Arranque inicial de la aplicación
+      initFontLevel();
+      startNewGame();
+    })();
+  </script>
+</body>
+</html>
